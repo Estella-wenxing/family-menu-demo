@@ -1,0 +1,1067 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>家庭点菜 Demo</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f4ef;
+      --ink: #28231f;
+      --muted: #726a60;
+      --line: #ded7cb;
+      --panel: #fffdf8;
+      --green: #2f6f5e;
+      --green-soft: #e4f0e9;
+      --tomato: #c9563d;
+      --gold: #dba642;
+      --blue: #4b6f8f;
+      --shadow: 0 18px 40px rgba(63, 53, 42, .12);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 15% 4%, rgba(219, 166, 66, .20), transparent 26rem),
+        linear-gradient(180deg, #fbfaf6 0%, var(--bg) 100%);
+      color: var(--ink);
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    .app {
+      width: min(100%, 1120px);
+      margin: 0 auto;
+      padding: 28px 18px 40px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 18px;
+    }
+
+    .topbar {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-start;
+      padding: 4px 2px 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 44px);
+      line-height: 1.04;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 9px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    .date-pill {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 118px;
+      min-height: 44px;
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--green);
+      background: rgba(255, 253, 248, .78);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .main {
+      display: grid;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .control-band,
+    .menu-panel {
+      background: rgba(255, 253, 248, .86);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+    }
+
+    .control-band {
+      padding: 14px;
+      border-radius: 8px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .fridge-panel {
+      padding: 14px;
+      border-radius: 8px;
+      background: rgba(255, 253, 248, .86);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+    }
+
+    .fridge-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .fridge-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .fridge-form {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      min-height: 34px;
+      padding: 0 11px;
+      border: 1px solid #d9cec1;
+      border-radius: 999px;
+      background: #fffaf1;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .chip.active {
+      border-color: var(--green);
+      background: var(--green-soft);
+      color: var(--green);
+      box-shadow: 0 0 0 3px rgba(47, 111, 94, .10);
+    }
+
+    .field {
+      min-width: 0;
+    }
+
+    .label {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .seg {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      padding: 5px;
+      background: #f0ebe2;
+      border-radius: 8px;
+    }
+
+    .seg button {
+      min-height: 38px;
+      border-radius: 6px;
+      color: var(--muted);
+      background: transparent;
+      font-weight: 800;
+    }
+
+    .seg button.active {
+      color: #fff;
+      background: var(--green);
+      box-shadow: 0 6px 16px rgba(47, 111, 94, .22);
+    }
+
+    .search {
+      width: 100%;
+      min-height: 48px;
+      padding: 0 13px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      color: var(--ink);
+      outline: none;
+    }
+
+    .search:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(47, 111, 94, .14);
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 10px;
+      margin: 8px 2px 0;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .hint {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .dish-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .dish {
+      position: relative;
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+      gap: 12px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      color: inherit;
+      text-align: left;
+      box-shadow: 0 12px 26px rgba(68, 57, 46, .08);
+      transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+      min-height: 124px;
+    }
+
+    .dish:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 18px 34px rgba(68, 57, 46, .12);
+    }
+
+    .dish.selected {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(47, 111, 94, .15), 0 16px 32px rgba(68, 57, 46, .10);
+    }
+
+    .dish-art {
+      width: 92px;
+      min-height: 102px;
+      border-radius: 7px;
+      overflow: hidden;
+      background: #e9decf;
+      display: grid;
+      place-items: center;
+    }
+
+    .plate {
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 50% 50%, var(--plate-a), var(--plate-b) 56%, #fbf8ee 58%, #e0d5c6 72%, #fffaf0 73%);
+      box-shadow: inset 0 -8px 18px rgba(68, 50, 34, .16), 0 7px 16px rgba(72, 54, 39, .18);
+    }
+
+    .dish h3 {
+      margin: 2px 0 7px;
+      font-size: 17px;
+      line-height: 1.22;
+      letter-spacing: 0;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 9px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 22px;
+      padding: 0 7px;
+      border-radius: 999px;
+      color: var(--muted);
+      background: #f1ece4;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .tag.ready {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .desc {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .check {
+      position: absolute;
+      top: 9px;
+      right: 9px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: var(--green);
+      font-size: 15px;
+      font-weight: 900;
+      opacity: 0;
+      transform: scale(.82);
+      transition: opacity .18s ease, transform .18s ease;
+    }
+
+    .dish.selected .check {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .side {
+      position: sticky;
+      top: 18px;
+      align-self: start;
+      display: grid;
+      gap: 12px;
+    }
+
+    .menu-panel {
+      border-radius: 8px;
+      padding: 16px;
+    }
+
+    .panel-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .panel-top h2 {
+      font-size: 19px;
+    }
+
+    .mini-btn {
+      min-height: 34px;
+      padding: 0 11px;
+      border-radius: 6px;
+      background: #efe8dc;
+      color: var(--green);
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .primary {
+      width: 100%;
+      min-height: 46px;
+      border-radius: 7px;
+      background: var(--green);
+      color: #fff;
+      font-weight: 900;
+      box-shadow: 0 12px 24px rgba(47, 111, 94, .22);
+    }
+
+    .danger {
+      min-height: 46px;
+      padding: 0 16px;
+      border-radius: 7px;
+      background: #f3e4dc;
+      color: var(--tomato);
+      font-weight: 900;
+    }
+
+    .menu-list,
+    .shopping-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 8px;
+    }
+
+    .menu-item,
+    .shop-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      min-height: 42px;
+      padding: 9px 10px;
+      border: 1px solid #ece4d8;
+      border-radius: 7px;
+      background: #fffaf1;
+      font-size: 14px;
+    }
+
+    .menu-item strong,
+    .shop-item strong {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .menu-item span,
+    .shop-item span {
+      flex: 0 0 auto;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .shop-item.ready {
+      background: #eef6ed;
+      border-color: #cddfcf;
+    }
+
+    .shop-item.ready span {
+      color: var(--green);
+      font-weight: 800;
+    }
+
+    .empty {
+      min-height: 84px;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      border: 1px dashed #d7cbbd;
+      border-radius: 8px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.55;
+      background: rgba(255, 250, 241, .66);
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .stat {
+      min-height: 62px;
+      padding: 9px;
+      border-radius: 7px;
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .stat b {
+      display: block;
+      font-size: 20px;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .stat span {
+      color: #4c7568;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .notice {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%) translateY(22px);
+      min-width: 220px;
+      max-width: calc(100% - 36px);
+      padding: 12px 16px;
+      border-radius: 999px;
+      background: rgba(40, 35, 31, .92);
+      color: #fff;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .18s ease, transform .18s ease;
+      font-weight: 800;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 900px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .side {
+        position: static;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app {
+        padding: 20px 12px 30px;
+      }
+
+      .topbar {
+        display: grid;
+      }
+
+      .date-pill {
+        justify-self: start;
+      }
+
+      .control-band,
+      .dish-grid,
+      .fridge-form {
+        grid-template-columns: 1fr;
+      }
+
+      .fridge-top {
+        display: grid;
+      }
+
+      .fridge-actions {
+        justify-content: flex-start;
+      }
+
+      .dish {
+        grid-template-columns: 84px minmax(0, 1fr);
+      }
+
+      .dish-art {
+        width: 84px;
+      }
+
+      .plate {
+        width: 66px;
+        height: 66px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div>
+        <h1>今晚吃什么</h1>
+        <p class="subtitle">为 1-2 人设计的家庭点菜 Demo。先更新冰箱食材，再自动凑成一顿饭和采购清单。</p>
+      </div>
+      <div class="date-pill" id="datePill">今日晚餐</div>
+    </header>
+
+    <section class="main" aria-label="点菜区">
+      <div class="control-band">
+        <div class="field">
+          <span class="label">用餐人数</span>
+          <div class="seg" data-setting="people">
+            <button class="active" type="button" data-value="1">1 人</button>
+            <button type="button" data-value="2">2 人</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label">今天状态</span>
+          <div class="seg" data-setting="mode">
+            <button class="active" type="button" data-value="quick">快手</button>
+            <button type="button" data-value="comfort">好好吃</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label">找一道菜</span>
+          <input class="search" id="search" type="search" placeholder="搜索菜名或食材">
+        </div>
+      </div>
+
+      <section class="fridge-panel" aria-label="冰箱食材">
+        <div class="fridge-top">
+          <div>
+            <h2>我的冰箱</h2>
+            <p class="hint" id="fridgeHint">勾选家里已有食材，系统会优先用它们配菜。</p>
+          </div>
+          <div class="fridge-actions">
+            <button class="mini-btn" type="button" id="fridgePresetBtn">常见库存</button>
+            <button class="mini-btn" type="button" id="fridgeClearBtn">清空库存</button>
+          </div>
+        </div>
+        <div class="fridge-form">
+          <input class="search" id="fridgeInput" type="text" placeholder="输入食材，如：鸡胸肉">
+          <button class="primary" type="button" id="addFridgeBtn">添加</button>
+          <button class="danger" type="button" id="removeFridgeBtn">减少</button>
+        </div>
+        <div class="chip-list" id="fridgeChips"></div>
+      </section>
+
+      <div class="section-head">
+        <div>
+          <h2>家常菜品</h2>
+          <p class="hint" id="dishHint">建议 1 人选 2 道，2 人选 3 道。</p>
+        </div>
+      </div>
+
+      <div class="dish-grid" id="dishGrid"></div>
+    </section>
+
+    <aside class="side" aria-label="菜单结果">
+      <section class="menu-panel">
+        <div class="panel-top">
+          <h2>今日菜单</h2>
+          <button class="mini-btn" type="button" id="randomBtn">用冰箱生成</button>
+        </div>
+        <div class="summary">
+          <div class="stat"><b id="dishCount">0</b><span>已选菜</span></div>
+          <div class="stat"><b id="cookTime">0</b><span>分钟</span></div>
+          <div class="stat"><b id="balance">待选</b><span>搭配</span></div>
+        </div>
+        <ul class="menu-list" id="menuList"></ul>
+        <div class="empty" id="menuEmpty">先点一道想吃的菜，菜单会在这里生成。</div>
+        <p class="notice" id="suggestion">小建议：一荤一素最省心，想吃舒服一点再加个汤。</p>
+      </section>
+
+      <section class="menu-panel">
+        <div class="panel-top">
+          <h2>采购清单</h2>
+          <button class="mini-btn" type="button" id="copyBtn">复制</button>
+        </div>
+        <ul class="shopping-list" id="shoppingList"></ul>
+        <div class="empty" id="shoppingEmpty">选菜后自动汇总需要买的食材。</div>
+        <button class="primary" type="button" id="clearBtn">清空重选</button>
+      </section>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast">已复制采购清单</div>
+
+  <script>
+    const dishes = [
+      {
+        id: "tomato-egg",
+        name: "番茄炒蛋",
+        type: "素",
+        time: 10,
+        tags: ["快手", "下饭"],
+        ingredients: ["番茄", "鸡蛋", "葱"],
+        desc: "酸甜稳妥，适合一个人快速解决晚餐。",
+        colors: ["#e7623f", "#f4c95d"]
+      },
+      {
+        id: "pepper-beef",
+        name: "青椒牛肉",
+        type: "荤",
+        time: 18,
+        tags: ["补蛋白", "微辣"],
+        ingredients: ["牛肉", "青椒", "蒜"],
+        desc: "两个人吃很合适，配米饭就很完整。",
+        colors: ["#4f8a54", "#9b4f3f"]
+      },
+      {
+        id: "broccoli",
+        name: "蒜蓉西兰花",
+        type: "素",
+        time: 12,
+        tags: ["清淡", "蔬菜"],
+        ingredients: ["西兰花", "蒜", "蚝油"],
+        desc: "负责清爽和绿色，搭配荤菜刚刚好。",
+        colors: ["#3d8b5a", "#d7df8f"]
+      },
+      {
+        id: "tofu",
+        name: "家常豆腐",
+        type: "素",
+        time: 16,
+        tags: ["实惠", "热菜"],
+        ingredients: ["老豆腐", "青椒", "木耳"],
+        desc: "口感厚实，没肉也能吃得很满足。",
+        colors: ["#e1b35c", "#6f8d62"]
+      },
+      {
+        id: "ribs",
+        name: "土豆排骨",
+        type: "荤",
+        time: 35,
+        tags: ["好好吃", "硬菜"],
+        ingredients: ["排骨", "土豆", "姜"],
+        desc: "适合不赶时间的晚上，一锅就很有仪式感。",
+        colors: ["#a45f45", "#d4a64d"]
+      },
+      {
+        id: "soup",
+        name: "紫菜蛋花汤",
+        type: "汤",
+        time: 8,
+        tags: ["快手", "汤"],
+        ingredients: ["紫菜", "鸡蛋", "虾皮"],
+        desc: "给晚餐收个尾，轻轻松松多一碗热汤。",
+        colors: ["#5d668b", "#f1d37b"]
+      },
+      {
+        id: "chicken",
+        name: "香菇滑鸡",
+        type: "荤",
+        time: 22,
+        tags: ["温和", "蒸菜"],
+        ingredients: ["鸡腿肉", "香菇", "姜"],
+        desc: "不太油，适合两个人分着吃。",
+        colors: ["#9d704b", "#c9b06b"]
+      },
+      {
+        id: "noodles",
+        name: "葱油拌面",
+        type: "主食",
+        time: 12,
+        tags: ["快手", "主食"],
+        ingredients: ["面条", "小葱", "生抽"],
+        desc: "一个人不想炒太多菜时，直接解决主食。",
+        colors: ["#d1a14d", "#4a8064"]
+      }
+    ];
+
+    const starterFridge = ["鸡蛋", "番茄", "青椒", "蒜", "面条", "小葱"];
+    const commonIngredients = Array.from(new Set(dishes.flatMap((dish) => dish.ingredients)));
+
+    const state = {
+      people: 1,
+      mode: "quick",
+      selected: new Set(),
+      query: "",
+      fridge: new Set(loadFridge())
+    };
+
+    const dishGrid = document.querySelector("#dishGrid");
+    const menuList = document.querySelector("#menuList");
+    const shoppingList = document.querySelector("#shoppingList");
+    const menuEmpty = document.querySelector("#menuEmpty");
+    const shoppingEmpty = document.querySelector("#shoppingEmpty");
+    const dishCount = document.querySelector("#dishCount");
+    const cookTime = document.querySelector("#cookTime");
+    const balance = document.querySelector("#balance");
+    const suggestion = document.querySelector("#suggestion");
+    const dishHint = document.querySelector("#dishHint");
+    const fridgeHint = document.querySelector("#fridgeHint");
+    const fridgeChips = document.querySelector("#fridgeChips");
+    const fridgeInput = document.querySelector("#fridgeInput");
+    const toast = document.querySelector("#toast");
+
+    function loadFridge() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("familyMenuFridge") || "[]");
+        return Array.isArray(saved) ? saved : starterFridge;
+      } catch (error) {
+        return starterFridge;
+      }
+    }
+
+    function saveFridge() {
+      localStorage.setItem("familyMenuFridge", JSON.stringify([...state.fridge]));
+    }
+
+    function dishFridgeHits(dish) {
+      return dish.ingredients.filter((item) => state.fridge.has(item));
+    }
+
+    function todayLabel() {
+      const date = new Date();
+      const day = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"][date.getDay()];
+      document.querySelector("#datePill").textContent = `${day}晚餐`;
+    }
+
+    function renderDishes() {
+      const query = state.query.trim().toLowerCase();
+      const visible = dishes.filter((dish) => {
+        const text = `${dish.name} ${dish.type} ${dish.tags.join(" ")} ${dish.ingredients.join(" ")}`.toLowerCase();
+        return text.includes(query);
+      }).sort((a, b) => dishFridgeHits(b).length - dishFridgeHits(a).length || a.time - b.time);
+
+      dishGrid.innerHTML = visible.map((dish) => {
+        const selected = state.selected.has(dish.id);
+        const hits = dishFridgeHits(dish);
+        return `
+          <button class="dish ${selected ? "selected" : ""}" type="button" data-id="${dish.id}" aria-pressed="${selected}">
+            <span class="dish-art" style="--plate-a:${dish.colors[0]}; --plate-b:${dish.colors[1]}"><span class="plate"></span></span>
+            <span>
+              <h3>${dish.name}</h3>
+              <span class="meta">
+                <span class="tag">${dish.type}</span>
+                <span class="tag">${dish.time} 分钟</span>
+                <span class="tag ${hits.length ? "ready" : ""}">${hits.length ? `已有 ${hits.length} 样` : dish.tags[0]}</span>
+              </span>
+              <p class="desc">${dish.desc}</p>
+            </span>
+            <span class="check">✓</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function renderFridge() {
+      const chipItems = [...new Set([...commonIngredients, ...state.fridge])];
+      fridgeChips.innerHTML = chipItems.map((item) => `
+        <button class="chip ${state.fridge.has(item) ? "active" : ""}" type="button" data-ingredient="${item}" aria-pressed="${state.fridge.has(item)}">
+          ${state.fridge.has(item) ? "✓ " : ""}${item}
+        </button>
+      `).join("");
+      fridgeHint.textContent = state.fridge.size
+        ? `当前有 ${state.fridge.size} 种食材。绿色菜品更适合优先做。`
+        : "先添加或勾选家里已有食材，系统会优先用它们配菜。";
+    }
+
+    function selectedDishes() {
+      return dishes.filter((dish) => state.selected.has(dish.id));
+    }
+
+    function renderMenu() {
+      const selected = selectedDishes();
+      const totalTime = selected.length ? Math.max(...selected.map((dish) => dish.time)) + Math.max(0, selected.length - 1) * 4 : 0;
+      const types = new Set(selected.map((dish) => dish.type));
+      const hasMain = types.has("荤");
+      const hasVeg = types.has("素");
+      const hasSoup = types.has("汤");
+      const isBalanced = hasMain && hasVeg;
+
+      dishCount.textContent = selected.length;
+      cookTime.textContent = totalTime;
+      balance.textContent = isBalanced ? "不错" : "待补";
+      dishHint.textContent = state.people === 1 ? "建议 1 人选 2 道：一份主菜，加汤或主食。" : "建议 2 人选 3 道：一荤一素，加汤或主食。";
+
+      menuList.innerHTML = selected.map((dish) => `
+        <li class="menu-item">
+          <strong>${dish.name}</strong>
+          <span>${dish.type} · ${dish.time} 分钟</span>
+        </li>
+      `).join("");
+
+      const ingredients = new Map();
+      selected.forEach((dish) => {
+        dish.ingredients.forEach((item) => {
+          ingredients.set(item, (ingredients.get(item) || 0) + 1);
+        });
+      });
+
+      shoppingList.innerHTML = Array.from(ingredients.entries()).map(([name, count]) => `
+        <li class="shop-item ${state.fridge.has(name) ? "ready" : ""}">
+          <strong>${name}</strong>
+          <span>${state.fridge.has(name) ? "冰箱已有" : count > 1 ? "多菜共用" : "买一份"}</span>
+        </li>
+      `).join("");
+
+      menuEmpty.hidden = selected.length > 0;
+      shoppingEmpty.hidden = selected.length > 0;
+
+      if (!selected.length) {
+        suggestion.textContent = "小建议：一荤一素最省心，想吃舒服一点再加个汤。";
+      } else if (!hasVeg) {
+        suggestion.textContent = "这顿肉菜够了，再加一道绿色蔬菜会更舒服。";
+      } else if (!hasMain && state.people === 2) {
+        suggestion.textContent = "两个人吃的话，可以补一道肉菜或豆腐类主菜。";
+      } else if (!hasSoup && state.mode === "comfort") {
+        suggestion.textContent = "今天想好好吃，可以再加一碗快手汤。";
+      } else {
+        const needBuy = [...ingredients.keys()].filter((item) => !state.fridge.has(item)).length;
+        suggestion.textContent = needBuy
+          ? `这套菜单可以做，还需要补买 ${needBuy} 样食材。`
+          : "这套菜单冰箱食材基本够了，可以直接开做。";
+      }
+    }
+
+    function render() {
+      renderFridge();
+      renderDishes();
+      renderMenu();
+    }
+
+    function pickRandom() {
+      const pool = dishes
+        .filter((dish) => {
+          const hasFridgeMatch = dishFridgeHits(dish).length > 0;
+          if (state.mode === "quick") return dish.time <= 18 || hasFridgeMatch;
+          return dish.time > 12 || hasFridgeMatch;
+        })
+        .map((dish) => ({
+          dish,
+          score: dishFridgeHits(dish).length * 12 - dish.time / 10 + (dish.type === "汤" ? 1 : 0)
+        }))
+        .sort((a, b) => b.score - a.score)
+        .map((item) => item.dish);
+      const target = state.people === 1 ? 2 : 3;
+      const mustHave = [];
+      const meat = pool.find((dish) => dish.type === "荤");
+      const veg = pool.find((dish) => dish.type === "素");
+      if (state.people === 2 && meat) mustHave.push(meat.id);
+      if (veg) mustHave.push(veg.id);
+
+      const rest = pool
+        .map((dish) => dish.id)
+        .filter((id) => !mustHave.includes(id))
+        .sort((a, b) => {
+          const dishA = dishes.find((dish) => dish.id === a);
+          const dishB = dishes.find((dish) => dish.id === b);
+          return dishFridgeHits(dishB).length - dishFridgeHits(dishA).length || Math.random() - .5;
+        });
+
+      state.selected = new Set([...mustHave, ...rest].slice(0, target));
+      render();
+    }
+
+    dishGrid.addEventListener("click", (event) => {
+      const card = event.target.closest(".dish");
+      if (!card) return;
+      const id = card.dataset.id;
+      if (state.selected.has(id)) {
+        state.selected.delete(id);
+      } else {
+        state.selected.add(id);
+      }
+      render();
+    });
+
+    document.querySelectorAll(".seg").forEach((seg) => {
+      seg.addEventListener("click", (event) => {
+        const btn = event.target.closest("button");
+        if (!btn) return;
+        const setting = seg.dataset.setting;
+        seg.querySelectorAll("button").forEach((item) => item.classList.remove("active"));
+        btn.classList.add("active");
+        state[setting] = setting === "people" ? Number(btn.dataset.value) : btn.dataset.value;
+        renderMenu();
+      });
+    });
+
+    document.querySelector("#search").addEventListener("input", (event) => {
+      state.query = event.target.value;
+      renderDishes();
+    });
+
+    document.querySelector("#randomBtn").addEventListener("click", pickRandom);
+
+    fridgeChips.addEventListener("click", (event) => {
+      const chip = event.target.closest(".chip");
+      if (!chip) return;
+      const ingredient = chip.dataset.ingredient;
+      if (state.fridge.has(ingredient)) {
+        state.fridge.delete(ingredient);
+      } else {
+        state.fridge.add(ingredient);
+      }
+      saveFridge();
+      render();
+    });
+
+    document.querySelector("#addFridgeBtn").addEventListener("click", addFridgeIngredient);
+
+    fridgeInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        addFridgeIngredient();
+      }
+    });
+
+    function addFridgeIngredient() {
+      const value = fridgeInput.value.trim();
+      if (!value) {
+        showToast("先输入一种食材");
+        return;
+      }
+      state.fridge.add(value);
+      fridgeInput.value = "";
+      saveFridge();
+      render();
+      showToast("已加入冰箱");
+    }
+
+    document.querySelector("#removeFridgeBtn").addEventListener("click", removeFridgeIngredient);
+
+    function removeFridgeIngredient() {
+      const value = fridgeInput.value.trim();
+      if (!value) {
+        showToast("先输入要减少的食材");
+        return;
+      }
+      if (!state.fridge.has(value)) {
+        showToast("冰箱里还没有这个食材");
+        return;
+      }
+      state.fridge.delete(value);
+      fridgeInput.value = "";
+      saveFridge();
+      render();
+      showToast("已从冰箱减少");
+    }
+
+    document.querySelector("#fridgePresetBtn").addEventListener("click", () => {
+      state.fridge = new Set(starterFridge);
+      saveFridge();
+      render();
+    });
+
+    document.querySelector("#fridgeClearBtn").addEventListener("click", () => {
+      state.fridge.clear();
+      saveFridge();
+      render();
+    });
+
+    document.querySelector("#clearBtn").addEventListener("click", () => {
+      state.selected.clear();
+      render();
+    });
+
+    document.querySelector("#copyBtn").addEventListener("click", async () => {
+      const selected = selectedDishes();
+      if (!selected.length) {
+        showToast("先选几道菜");
+        return;
+      }
+      const ingredients = Array.from(new Set(selected.flatMap((dish) => dish.ingredients)));
+      const needBuy = ingredients.filter((item) => !state.fridge.has(item));
+      const ready = ingredients.filter((item) => state.fridge.has(item));
+      const text = `今日菜单：${selected.map((dish) => dish.name).join("、")}\n还需购买：${needBuy.length ? needBuy.join("、") : "不用补买"}\n冰箱已有：${ready.length ? ready.join("、") : "暂无"}`;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("已复制采购清单");
+      } catch (error) {
+        showToast("浏览器不支持复制");
+      }
+    });
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("show");
+      window.clearTimeout(showToast.timer);
+      showToast.timer = window.setTimeout(() => toast.classList.remove("show"), 1700);
+    }
+
+    todayLabel();
+    render();
+  </script>
+</body>
+</html>
