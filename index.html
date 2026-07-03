@@ -106,8 +106,81 @@
       padding: 14px;
       border-radius: 8px;
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 12px;
+    }
+
+    .week-panel {
+      padding: 14px;
+      border-radius: 8px;
+      background: rgba(255, 253, 248, .86);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+    }
+
+    .week-tabs {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .meal-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .day-tab,
+    .meal-tab {
+      min-height: 58px;
+      padding: 7px 5px;
+      border: 1px solid #d9cec1;
+      border-radius: 8px;
+      background: #fffaf1;
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+      gap: 3px;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .day-tab span,
+    .meal-tab span {
+      color: inherit;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .day-tab.active,
+    .meal-tab.active {
+      border-color: var(--green);
+      background: var(--green);
+      color: #fff;
+      box-shadow: 0 8px 18px rgba(47, 111, 94, .22);
+    }
+
+    .day-tab.done {
+      border-color: #cddfcf;
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .day-tab.active.done {
+      background: var(--green);
+      color: #fff;
+    }
+
+    .meal-tab.done {
+      border-color: #cddfcf;
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .meal-tab.active.done {
+      background: var(--green);
+      color: #fff;
     }
 
     .fridge-panel {
@@ -213,6 +286,11 @@
     .search:focus {
       border-color: var(--green);
       box-shadow: 0 0 0 3px rgba(47, 111, 94, .14);
+    }
+
+    .custom-dish-btn {
+      width: 100%;
+      margin-top: 8px;
     }
 
     .section-head {
@@ -394,6 +472,12 @@
       box-shadow: 0 12px 24px rgba(47, 111, 94, .22);
     }
 
+    .primary:disabled {
+      cursor: not-allowed;
+      background: #b8c7be;
+      box-shadow: none;
+    }
+
     .danger {
       min-height: 46px;
       padding: 0 16px;
@@ -497,6 +581,36 @@
       line-height: 1.55;
     }
 
+    .submit-actions {
+      display: grid;
+      gap: 10px;
+    }
+
+    .success-card {
+      display: none;
+      gap: 7px;
+      padding: 12px;
+      border: 1px solid #cddfcf;
+      border-radius: 8px;
+      background: #eef6ed;
+      color: var(--green);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .success-card.show {
+      display: grid;
+    }
+
+    .success-card strong {
+      font-size: 15px;
+    }
+
+    .success-card span {
+      color: #4c7568;
+      overflow-wrap: anywhere;
+    }
+
     .toast {
       position: fixed;
       left: 50%;
@@ -549,6 +663,14 @@
         grid-template-columns: 1fr;
       }
 
+      .week-tabs {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .meal-tabs {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
       .fridge-top {
         display: grid;
       }
@@ -576,13 +698,24 @@
   <main class="app">
     <header class="topbar">
       <div>
-        <h1>今晚吃什么</h1>
-        <p class="subtitle">为 1-2 人设计的家庭点菜 Demo。先更新冰箱食材，再自动凑成一顿饭和采购清单。</p>
+        <h1>一周吃什么</h1>
+        <p class="subtitle">为 1-2 人设计的家庭点菜 Demo。先更新冰箱食材，再为一周 7 天的三餐分别生成菜单和采购清单。</p>
       </div>
-      <div class="date-pill" id="datePill">今日晚餐</div>
+      <div class="date-pill" id="datePill">本周三餐</div>
     </header>
 
     <section class="main" aria-label="点菜区">
+      <section class="week-panel" aria-label="一周菜单">
+        <div class="fridge-top">
+          <div>
+            <h2>一周计划</h2>
+            <p class="hint" id="weekHint">选择一天和一餐，再生成或手动点菜。</p>
+          </div>
+        </div>
+        <div class="week-tabs" id="weekTabs"></div>
+        <div class="meal-tabs" id="mealTabs"></div>
+      </section>
+
       <div class="control-band">
         <div class="field">
           <span class="label">用餐人数</span>
@@ -601,6 +734,11 @@
         <div class="field">
           <span class="label">找一道菜</span>
           <input class="search" id="search" type="search" placeholder="搜索菜名或食材">
+          <button class="mini-btn custom-dish-btn" type="button" id="customDishBtn">添加自定义菜品</button>
+        </div>
+        <div class="field">
+          <span class="label">点菜人</span>
+          <input class="search" id="ordererInput" type="text" placeholder="输入名字">
         </div>
       </div>
 
@@ -611,6 +749,7 @@
             <p class="hint" id="fridgeHint">勾选家里已有食材，系统会优先用它们配菜。</p>
           </div>
           <div class="fridge-actions">
+            <button class="mini-btn" type="button" id="fridgeToggleBtn">展开食材</button>
             <button class="mini-btn" type="button" id="fridgePresetBtn">常见库存</button>
             <button class="mini-btn" type="button" id="fridgeClearBtn">清空库存</button>
           </div>
@@ -628,6 +767,7 @@
           <h2>家常菜品</h2>
           <p class="hint" id="dishHint">建议 1 人选 2 道，2 人选 3 道。</p>
         </div>
+        <button class="mini-btn" type="button" id="dishToggleBtn">展开菜品</button>
       </div>
 
       <div class="dish-grid" id="dishGrid"></div>
@@ -636,7 +776,7 @@
     <aside class="side" aria-label="菜单结果">
       <section class="menu-panel">
         <div class="panel-top">
-          <h2>今日菜单</h2>
+          <h2 id="menuTitle">本餐菜单</h2>
           <button class="mini-btn" type="button" id="randomBtn">用冰箱生成</button>
         </div>
         <div class="summary">
@@ -657,6 +797,20 @@
         <ul class="shopping-list" id="shoppingList"></ul>
         <div class="empty" id="shoppingEmpty">选菜后自动汇总需要买的食材。</div>
         <button class="primary" type="button" id="clearBtn">清空重选</button>
+      </section>
+
+      <section class="menu-panel">
+        <div class="panel-top">
+          <h2>确认提交</h2>
+        </div>
+        <div class="submit-actions">
+          <button class="primary" type="button" id="submitBtn" disabled>提交本餐菜单</button>
+          <div class="success-card" id="successCard" aria-live="polite">
+            <strong>已提交成功</strong>
+            <span id="successDetail">本餐菜单已保存。</span>
+          </div>
+        </div>
+        <p class="notice">提交后仍可继续修改；修改后再次提交，会更新这一天这一餐的保存结果。</p>
       </section>
     </aside>
   </main>
@@ -694,6 +848,26 @@
         ingredients: ["西兰花", "蒜", "蚝油"],
         desc: "负责清爽和绿色，搭配荤菜刚刚好。",
         colors: ["#3d8b5a", "#d7df8f"]
+      },
+      {
+        id: "okra-garlic",
+        name: "蒜蓉秋葵",
+        type: "素",
+        time: 10,
+        tags: ["快手", "清爽"],
+        ingredients: ["秋葵", "蒜", "生抽"],
+        desc: "秋葵焯水后拌蒜蓉汁，适合一个人快速加一道蔬菜。",
+        colors: ["#4f9a5a", "#d7be65"]
+      },
+      {
+        id: "okra-egg",
+        name: "秋葵炒蛋",
+        type: "素",
+        time: 12,
+        tags: ["快手", "家常"],
+        ingredients: ["秋葵", "鸡蛋", "葱"],
+        desc: "冰箱里有秋葵和鸡蛋时很顺手，清淡又下饭。",
+        colors: ["#579b5d", "#f0ca62"]
       },
       {
         id: "tofu",
@@ -736,6 +910,16 @@
         colors: ["#9d704b", "#c9b06b"]
       },
       {
+        id: "okra-beef",
+        name: "秋葵牛肉",
+        type: "荤",
+        time: 18,
+        tags: ["补蛋白", "快手"],
+        ingredients: ["秋葵", "牛肉", "蒜"],
+        desc: "秋葵负责清爽，牛肉负责满足，适合两个人的小炒。",
+        colors: ["#5b965d", "#9b5146"]
+      },
+      {
         id: "noodles",
         name: "葱油拌面",
         type: "主食",
@@ -747,17 +931,165 @@
       }
     ];
 
+    const extraDishSeeds = `
+小米南瓜粥|主食|25|早餐,暖胃|小米,南瓜,冰糖|适合早餐的暖胃粥，清甜不腻。|#d9a441,#f2d27a
+鸡蛋火腿三明治|主食|10|早餐,快手|吐司,鸡蛋,火腿,生菜|十分钟完成的饱腹早餐。|#d7aa55,#7aa06a
+牛奶燕麦杯|主食|5|早餐,轻食|燕麦,牛奶,香蕉,坚果|不用开火的轻早餐。|#d8c49a,#f3e4b2
+葱花鸡蛋饼|主食|12|早餐,家常|面粉,鸡蛋,小葱|软香的家常早餐饼。|#e1b65e,#75a36f
+虾仁云吞面|主食|18|早餐,鲜味|云吞,面条,虾仁,青菜|鲜味足的一碗热汤面。|#d3a15a,#6f9b70
+皮蛋瘦肉粥|主食|30|广式,早餐|大米,皮蛋,瘦肉,姜|经典广式粥，适合慢一点的早晨。|#bfa879,#8a6f58
+豆浆油条套餐|主食|8|早餐,中式|豆浆,油条,鸡蛋|中式早餐组合，简单直接。|#d8c18a,#c39148
+蔬菜鸡蛋卷|素|12|早餐,轻食|鸡蛋,胡萝卜,菠菜|蔬菜和鸡蛋卷起来，清爽好入口。|#e7c85c,#5c9d67
+芝士玉米吐司|主食|10|早餐,香甜|吐司,玉米,芝士|香甜拉丝，适合想吃简单西式早餐。|#d8a646,#f0ce66
+番茄鸡蛋面|主食|15|早餐,快手|番茄,鸡蛋,面条|酸甜热汤面，一碗就够。|#d85f42,#eec85b
+红烧肉|荤|60|本帮,硬菜|五花肉,冰糖,姜,生抽|浓油赤酱，适合周末正餐。|#9b4e3b,#d29a47
+糖醋里脊|荤|35|鲁菜,酸甜|里脊肉,番茄酱,鸡蛋|酸甜开胃，孩子也容易接受。|#c8553f,#e8b75a
+鱼香肉丝|荤|25|川菜,下饭|猪肉,木耳,胡萝卜,青椒|酸甜微辣，拌饭很香。|#b95545,#7fa061
+宫保鸡丁|荤|25|川菜,下饭|鸡胸肉,花生,干辣椒,黄瓜|经典川味小炒，香辣带甜。|#b95a43,#d0a84f
+回锅肉|荤|28|川菜,重口|五花肉,蒜苗,豆瓣酱|香气很足的下饭菜。|#a14e3d,#4f8f58
+麻婆豆腐|素|18|川菜,麻辣|豆腐,肉末,豆瓣酱,花椒|麻辣鲜香，米饭搭档。|#c4513f,#e1b75f
+水煮牛肉|荤|35|川菜,麻辣|牛肉,豆芽,青菜,花椒|重口味的一锅热辣菜。|#b73f35,#6b9c5d
+酸菜鱼|荤|35|川菜,酸辣|鱼片,酸菜,金针菇|酸爽开胃，适合两人分享。|#c0a84f,#6f8f62
+辣子鸡|荤|40|川菜,香辣|鸡腿肉,干辣椒,花椒|香辣酥香，适合周末。|#b24b3d,#d09a44
+干煸四季豆|素|22|川菜,下饭|四季豆,肉末,干辣椒|焦香入味的经典素菜。|#5f9358,#b45d42
+白切鸡|荤|45|粤菜,清淡|整鸡,姜,葱|清爽鲜嫩，蘸姜葱汁。|#d9ba74,#68a06a
+豉汁蒸排骨|荤|30|粤菜,蒸菜|排骨,豆豉,蒜|蒸出来的肉香，省油好吃。|#9c604a,#c79b5b
+蒜蓉粉丝蒸虾|荤|20|粤菜,鲜味|虾,粉丝,蒜|鲜香快手，宴客也体面。|#d0704d,#dfc274
+清蒸鲈鱼|荤|25|粤菜,清淡|鲈鱼,姜,葱,蒸鱼豉油|鲜味突出，适合清淡晚餐。|#8fa06b,#d5bd70
+蚝油生菜|素|10|粤菜,快手|生菜,蚝油,蒜|十分钟绿色菜，清爽不寡淡。|#4f9b5c,#d0b262
+叉烧炒蛋|荤|15|粤菜,快手|叉烧,鸡蛋,葱|咸香软嫩，适合配饭。|#c6654c,#ecc766
+萝卜牛腩|荤|50|粤菜,炖菜|牛腩,白萝卜,姜|软烂入味，适合有时间的晚餐。|#a05c45,#d6c17a
+冬瓜薏米排骨汤|汤|50|粤菜,汤|冬瓜,薏米,排骨|清润汤水，适合夏天。|#8bb071,#d8c882
+干炒牛河|主食|20|粤菜,主食|河粉,牛肉,豆芽,韭黄|锅气十足的一盘主食。|#c49352,#6e9b65
+艇仔粥|主食|35|粤菜,粥|大米,鱼片,花生,油条|料多味鲜的广式粥。|#c4ad78,#8f7250
+东坡肉|荤|80|浙菜,硬菜|五花肉,黄酒,冰糖|酥而不散，适合周末慢炖。|#9f4f3e,#d49a48
+西湖醋鱼|荤|30|浙菜,酸甜|草鱼,醋,姜|酸甜清鲜，口味特别。|#a96f4d,#caa35a
+龙井虾仁|荤|20|浙菜,清淡|虾仁,龙井茶,鸡蛋清|清雅鲜嫩，适合轻口味。|#d5865f,#7da96b
+干炸响铃|素|25|浙菜,酥香|豆腐皮,肉馅,鸡蛋|酥脆香口，小朋友也爱。|#d0a047,#bf7a45
+油焖春笋|素|25|浙菜,时令|春笋,生抽,冰糖|鲜甜油润的春季菜。|#c8984d,#7e9e62
+雪菜黄鱼|荤|30|浙菜,鲜味|黄鱼,雪菜,姜|咸鲜下饭，汤汁也好吃。|#caa957,#6d8f6a
+梅干菜扣肉|荤|70|浙菜,硬菜|五花肉,梅干菜,姜|咸香浓郁，很适合配米饭。|#8f5140,#b9854b
+番茄土豆炖牛肉|荤|45|家常,炖菜|牛肉,番茄,土豆|酸甜浓厚，一锅很满足。|#b95543,#c9a24f
+清炒虾仁西芹|荤|18|清淡,快手|虾仁,西芹,胡萝卜|清爽高蛋白，适合工作日晚餐。|#d47b5a,#6da56a
+荷塘小炒|素|15|清淡,素菜|莲藕,荷兰豆,木耳,胡萝卜|颜色漂亮，口感清脆。|#d7d27a,#6fa46b
+地三鲜|素|25|东北,下饭|茄子,土豆,青椒|软糯浓香，经典东北菜。|#8c7043,#7c9d5c
+锅包肉|荤|35|东北,酸甜|里脊肉,胡萝卜,香菜|外酥里嫩，酸甜开胃。|#d08a4e,#e0c170
+小鸡炖蘑菇|荤|55|东北,炖菜|鸡肉,榛蘑,粉条|热乎乎的一锅炖菜。|#9a6546,#b58d57
+酸菜白肉|荤|45|东北,酸爽|酸菜,五花肉,粉条|酸爽解腻，适合冷天。|#b9a15d,#8f6c50
+尖椒干豆腐|素|15|东北,快手|干豆腐,尖椒,蒜|快手下饭，家常味很足。|#d3b45b,#5b9759
+猪肉白菜炖粉条|荤|40|东北,炖菜|猪肉,白菜,粉条|家常大锅菜，暖胃实在。|#a8664a,#c8b25f
+东北乱炖|荤|45|东北,炖菜|排骨,玉米,豆角,土豆|一锅多菜，适合多人分享。|#b3774c,#c9ad4f
+韭菜盒子|主食|30|东北,主食|韭菜,鸡蛋,面粉|外皮焦香，馅料鲜。|#c8954c,#4e985a
+酸辣土豆丝|素|12|家常,快手|土豆,干辣椒,醋|酸辣脆爽，极快手。|#d7bb5e,#b84b42
+木须肉|荤|20|鲁菜,家常|猪肉,鸡蛋,木耳,黄瓜|颜色丰富，营养均衡。|#c37a4b,#6e9e64
+葱爆羊肉|荤|18|鲁菜,快手|羊肉,大葱,姜|香气冲，适合快速下饭。|#a25543,#6b9e58
+九转大肠|荤|50|鲁菜,重口|大肠,糖,醋,姜|酸甜咸香，传统鲁菜。|#8f4d3e,#d29b4e
+油爆双脆|荤|18|鲁菜,快手|猪肚,鸡胗,黄瓜|脆嫩爽口，火候菜。|#b66a4f,#87a05d
+糖醋鲤鱼|荤|40|鲁菜,酸甜|鲤鱼,番茄酱,醋|酸甜鱼菜，适合聚餐。|#c76143,#d4a44c
+四喜丸子|荤|55|鲁菜,硬菜|猪肉馅,鸡蛋,葱|圆润喜庆，适合周末。|#9d5641,#c99b55
+黄焖鸡|荤|35|鲁菜,炖菜|鸡腿肉,香菇,土豆,青椒|浓香下饭，一锅搞定。|#a45d42,#c79b4d
+把子肉|荤|70|鲁菜,硬菜|五花肉,生抽,冰糖|酱香软烂，米饭绝配。|#8f4c3c,#c58d4a
+拍黄瓜|素|8|凉菜,快手|黄瓜,蒜,醋|清爽解腻，适合配重口菜。|#4f9d65,#d1bb65
+凉拌木耳|素|10|凉菜,清爽|木耳,洋葱,香菜|脆爽开胃，提前拌也好吃。|#3f3f3f,#7da75f
+口水鸡|荤|25|川菜,凉菜|鸡腿肉,花生,辣椒油|麻辣鲜香的凉拌鸡。|#b74a3e,#d1a04e
+夫妻肺片|荤|30|川菜,凉菜|牛肉,牛肚,花生,辣椒油|重口凉菜，香辣过瘾。|#8f4b3f,#c69a4c
+白灼秋葵|素|8|清淡,快手|秋葵,蒜,生抽|简单清爽，保留秋葵口感。|#559d5b,#d4bd6a
+凉拌西红柿|素|5|凉菜,快手|番茄,白糖|最简单的夏日甜口凉菜。|#d75743,#e8c65f
+手撕包菜|素|12|湘菜,快手|包菜,干辣椒,蒜|锅气足，微辣下饭。|#5c9b5c,#b95545
+剁椒鱼头|荤|35|湘菜,香辣|鱼头,剁椒,姜|鲜辣开胃，适合两人分享。|#b84135,#d4a04b
+农家小炒肉|荤|20|湘菜,下饭|五花肉,青椒,豆豉|香辣下饭，工作日也能做。|#9f4f3f,#5d965a
+辣椒炒肉|荤|18|湘菜,快手|猪肉,螺丝椒,蒜|香辣直接，米饭杀手。|#a6503f,#57975b
+外婆菜炒蛋|素|12|湘菜,快手|外婆菜,鸡蛋,青椒|咸香快手，拌饭很棒。|#8d7544,#e3c15c
+腊味合蒸|荤|35|湘菜,蒸菜|腊肉,腊肠,豆豉|蒸出来的浓香腊味。|#9b5340,#b98248
+啤酒鸭|荤|45|湘菜,炖菜|鸭肉,啤酒,姜,青椒|香辣浓郁，适合周末。|#8f4e3c,#bd8b4a
+酸豆角肉末|荤|15|湘菜,快手|酸豆角,肉末,干辣椒|酸辣开胃，拌饭很香。|#8f8a4e,#a94e3f
+徽州毛豆腐|素|25|徽菜,特色|毛豆腐,辣酱,葱|外焦里嫩的地方风味。|#d6b35a,#8b8f5b
+黄山炖鸽|荤|60|徽菜,汤|乳鸽,香菇,姜|汤鲜肉嫩，适合滋补。|#a36a4e,#d6c076
+臭鳜鱼|荤|40|徽菜,特色|鳜鱼,姜,蒜|风味独特，适合尝鲜。|#8f7a50,#c29a56
+问政山笋|素|25|徽菜,清鲜|笋,火腿,香菇|鲜味层次足的笋菜。|#c6a351,#7f9c62
+盐水鸭|荤|50|淮扬,清淡|鸭肉,盐,姜|咸鲜清爽，可冷吃。|#c8945b,#d7be75
+狮子头|荤|60|淮扬,炖菜|猪肉馅,荸荠,青菜|软嫩清鲜，适合慢炖。|#a85a43,#8fb16e
+扬州炒饭|主食|15|淮扬,主食|米饭,鸡蛋,虾仁,火腿|粒粒分明，适合清冰箱。|#d9b250,#6ba66b
+大煮干丝|素|25|淮扬,清淡|干丝,火腿,虾仁,青菜|汤鲜味雅，口感细。|#d4bf7a,#7ca46b
+文思豆腐羹|汤|30|淮扬,汤|豆腐,香菇,火腿|细腻清鲜的一碗汤羹。|#ddd1a1,#9aa56e
+清炖蟹粉狮子头|荤|70|淮扬,硬菜|猪肉馅,蟹粉,青菜|鲜甜软嫩，适合正式餐。|#b4664d,#d6b85d
+咖喱鸡饭|主食|30|日式,主食|鸡腿肉,土豆,胡萝卜,咖喱|一盘搞定，有菜有肉有主食。|#c99745,#d9bd63
+照烧鸡腿|荤|25|日式,快手|鸡腿肉,生抽,蜂蜜|甜咸入味，适合便当。|#9f5a42,#c99c52
+日式肥牛饭|主食|18|日式,主食|肥牛,洋葱,米饭|快手盖饭，适合午餐。|#b7684a,#d6ad5c
+味噌汤|汤|12|日式,汤|味噌,豆腐,海带|清淡热汤，配饭舒服。|#d6b774,#7a9f68
+亲子丼|主食|18|日式,主食|鸡腿肉,鸡蛋,洋葱,米饭|鸡肉鸡蛋盖饭，温和好吃。|#c9894f,#ecc967
+寿喜烧|荤|35|日式,锅物|肥牛,白菜,豆腐,金针菇|甜咸锅物，适合两人慢慢吃。|#a65b44,#b7a755
+韩式拌饭|主食|25|韩式,主食|米饭,菠菜,胡萝卜,鸡蛋|蔬菜多，拌起来很香。|#d0a14e,#5f9d63
+部队锅|荤|35|韩式,锅物|午餐肉,泡菜,年糕,拉面|热闹的一锅，适合周末。|#b94a3d,#d0a24f
+泡菜炒五花肉|荤|20|韩式,下饭|五花肉,泡菜,洋葱|酸辣肥香，米饭好搭档。|#a94d3f,#c56d4b
+韩式煎豆腐|素|15|韩式,快手|豆腐,鸡蛋,小葱|外香里嫩，蘸汁好吃。|#d6ac5b,#6fa15f
+辣炒年糕|主食|20|韩式,小吃|年糕,韩式辣酱,鱼饼|甜辣软糯，适合当主食。|#c34f3e,#d5a24d
+紫菜包饭|主食|25|韩式,便当|米饭,紫菜,鸡蛋,黄瓜|适合提前准备的便当。|#3d4a43,#d6b45d
+泰式冬阴功汤|汤|25|泰式,酸辣|虾,香茅,番茄,蘑菇|酸辣鲜香，开胃醒神。|#d35f45,#7f9d61
+泰式打抛猪肉|荤|18|泰式,下饭|猪肉末,九层塔,辣椒|香辣快手，适合盖饭。|#a75442,#5a9a5d
+椰汁咖喱虾|荤|25|泰式,咖喱|虾,椰浆,咖喱,洋葱|浓香微甜，适合配米饭。|#d4824e,#d6bd66
+青木瓜沙拉|素|15|泰式,凉菜|青木瓜,花生,辣椒|酸辣清爽，适合夏天。|#9fbf5f,#d2a84f
+菠萝炒饭|主食|20|泰式,主食|米饭,菠萝,虾仁,鸡蛋|酸甜鲜香，颜色也好看。|#d7a846,#f0d36a
+越南牛肉粉|主食|35|越南,主食|河粉,牛肉,洋葱,香菜|清爽汤粉，适合午餐。|#c19d63,#6fa06a
+意大利番茄肉酱面|主食|30|西式,主食|意面,牛肉末,番茄,洋葱|酸香浓郁的一盘面。|#c85542,#d7b55c
+`;
+
+    const extraDishes = extraDishSeeds.trim().split("\n").map((line, index) => {
+      const [name, type, time, tags, ingredients, desc, colors] = line.split("|");
+      return {
+        id: `extra-${index + 1}`,
+        name,
+        type,
+        time: Number(time),
+        tags: tags.split(","),
+        ingredients: ingredients.split(","),
+        desc,
+        colors: colors.split(",")
+      };
+    });
+    const baseDishes = [...dishes, ...extraDishes];
+
     const starterFridge = ["鸡蛋", "番茄", "青椒", "蒜", "面条", "小葱"];
-    const commonIngredients = Array.from(new Set(dishes.flatMap((dish) => dish.ingredients)));
+    const commonIngredients = Array.from(new Set(baseDishes.flatMap((dish) => dish.ingredients)));
+    const weekDays = [
+      { id: "mon", label: "周一" },
+      { id: "tue", label: "周二" },
+      { id: "wed", label: "周三" },
+      { id: "thu", label: "周四" },
+      { id: "fri", label: "周五" },
+      { id: "sat", label: "周六" },
+      { id: "sun", label: "周日" }
+    ];
+    const mealTypes = [
+      { id: "breakfast", label: "早餐" },
+      { id: "lunch", label: "午餐" },
+      { id: "dinner", label: "晚餐" }
+    ];
+    const initialDay = currentDayId();
+    const initialMeal = currentMealId();
+    const initialPlans = loadWeeklyPlans();
+    const initialMealPlan = mealPlan(initialPlans, initialDay, initialMeal);
 
     const state = {
+      activeDay: initialDay,
+      activeMeal: initialMeal,
+      plans: initialPlans,
       people: 1,
       mode: "quick",
-      selected: new Set(),
+      selected: new Set(initialMealPlan.selected || []),
+      customDishes: initialMealPlan.customDishes || [],
+      orderer: initialMealPlan.orderer || "",
       query: "",
-      fridge: new Set(loadFridge())
+      fridge: new Set(loadFridge()),
+      lastSubmission: initialMealPlan.submission || null,
+      dirty: Boolean(initialMealPlan.dirty),
+      showAllFridge: false,
+      showAllDishes: false
     };
 
+    const weekTabs = document.querySelector("#weekTabs");
+    const mealTabs = document.querySelector("#mealTabs");
+    const weekHint = document.querySelector("#weekHint");
     const dishGrid = document.querySelector("#dishGrid");
     const menuList = document.querySelector("#menuList");
     const shoppingList = document.querySelector("#shoppingList");
@@ -766,16 +1098,26 @@
     const dishCount = document.querySelector("#dishCount");
     const cookTime = document.querySelector("#cookTime");
     const balance = document.querySelector("#balance");
+    const menuTitle = document.querySelector("#menuTitle");
     const suggestion = document.querySelector("#suggestion");
     const dishHint = document.querySelector("#dishHint");
     const fridgeHint = document.querySelector("#fridgeHint");
     const fridgeChips = document.querySelector("#fridgeChips");
     const fridgeInput = document.querySelector("#fridgeInput");
+    const ordererInput = document.querySelector("#ordererInput");
+    const customDishBtn = document.querySelector("#customDishBtn");
+    const submitBtn = document.querySelector("#submitBtn");
+    const successCard = document.querySelector("#successCard");
+    const successDetail = document.querySelector("#successDetail");
     const toast = document.querySelector("#toast");
+    const fridgeToggleBtn = document.querySelector("#fridgeToggleBtn");
+    const dishToggleBtn = document.querySelector("#dishToggleBtn");
 
     function loadFridge() {
       try {
-        const saved = JSON.parse(localStorage.getItem("familyMenuFridge") || "[]");
+        const raw = localStorage.getItem("familyMenuFridge");
+        if (!raw) return starterFridge;
+        const saved = JSON.parse(raw);
         return Array.isArray(saved) ? saved : starterFridge;
       } catch (error) {
         return starterFridge;
@@ -786,22 +1128,231 @@
       localStorage.setItem("familyMenuFridge", JSON.stringify([...state.fridge]));
     }
 
+    function currentDayId() {
+      const map = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+      return map[new Date().getDay()];
+    }
+
+    function currentMealId() {
+      const hour = new Date().getHours();
+      if (hour < 10) return "breakfast";
+      if (hour < 15) return "lunch";
+      return "dinner";
+    }
+
+    function emptyMealPlan() {
+      return { selected: [], submission: null, dirty: false, orderer: "", customDishes: [] };
+    }
+
+    function emptyMeals() {
+      return Object.fromEntries(mealTypes.map((meal) => [meal.id, emptyMealPlan()]));
+    }
+
+    function normalizeDayPlan(plan) {
+      if (plan?.meals) {
+        return { meals: { ...emptyMeals(), ...plan.meals } };
+      }
+      return {
+        meals: {
+          ...emptyMeals(),
+          dinner: {
+            selected: plan?.selected || [],
+            submission: plan?.submission || null,
+            dirty: Boolean(plan?.dirty),
+            orderer: plan?.orderer || plan?.submission?.orderer || "",
+            customDishes: plan?.customDishes || []
+          }
+        }
+      };
+    }
+
+    function emptyPlans() {
+      return Object.fromEntries(weekDays.map((day) => [day.id, { meals: emptyMeals() }]));
+    }
+
+    function loadWeeklyPlans() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("familyMenuWeeklyPlans") || "null");
+        const plans = emptyPlans();
+        Object.entries(saved || {}).forEach(([dayId, plan]) => {
+          plans[dayId] = normalizeDayPlan(plan);
+        });
+        return plans;
+      } catch (error) {
+        return emptyPlans();
+      }
+    }
+
+    function saveWeeklyPlans() {
+      localStorage.setItem("familyMenuWeeklyPlans", JSON.stringify(state.plans));
+    }
+
+    function activeDayLabel() {
+      return weekDays.find((day) => day.id === state.activeDay)?.label || "今天";
+    }
+
+    function activeMealLabel() {
+      return mealTypes.find((meal) => meal.id === state.activeMeal)?.label || "晚餐";
+    }
+
+    function mealPlan(plans, dayId, mealId) {
+      const dayPlan = normalizeDayPlan(plans[dayId]);
+      return dayPlan.meals[mealId] || emptyMealPlan();
+    }
+
+    function syncActivePlan() {
+      const dayPlan = normalizeDayPlan(state.plans[state.activeDay]);
+      dayPlan.meals[state.activeMeal] = {
+        selected: [...state.selected],
+        submission: state.lastSubmission,
+        dirty: state.dirty,
+        orderer: state.orderer,
+        customDishes: state.customDishes
+      };
+      state.plans[state.activeDay] = dayPlan;
+      saveWeeklyPlans();
+    }
+
+    function markChanged() {
+      state.dirty = Boolean(state.lastSubmission);
+    }
+
+    function switchDay(dayId) {
+      syncActivePlan();
+      state.activeDay = dayId;
+      const plan = mealPlan(state.plans, dayId, state.activeMeal);
+      state.selected = new Set(plan.selected || []);
+      state.customDishes = plan.customDishes || [];
+      state.orderer = plan.orderer || "";
+      state.lastSubmission = plan.submission || null;
+      state.dirty = Boolean(plan.dirty);
+      render();
+    }
+
+    function switchMeal(mealId) {
+      syncActivePlan();
+      state.activeMeal = mealId;
+      const plan = mealPlan(state.plans, state.activeDay, mealId);
+      state.selected = new Set(plan.selected || []);
+      state.customDishes = plan.customDishes || [];
+      state.orderer = plan.orderer || "";
+      state.lastSubmission = plan.submission || null;
+      state.dirty = Boolean(plan.dirty);
+      render();
+    }
+
     function dishFridgeHits(dish) {
       return dish.ingredients.filter((item) => state.fridge.has(item));
     }
 
+    function availableDishes() {
+      const seasoning = new Set(["葱", "小葱", "蒜", "姜", "生抽", "蚝油", "虾皮"]);
+      const generated = [];
+      const dishNames = new Set(baseDishes.map((dish) => dish.name));
+      const fridgeItems = [...state.fridge].filter((item) => item && !seasoning.has(item));
+
+      fridgeItems.forEach((item) => {
+        generated.push({
+          id: `fridge-${encodeURIComponent(item)}`,
+          name: `清炒${item}`,
+          type: "素",
+          time: 12,
+          tags: ["冰箱生成", "快手"],
+          ingredients: [item, "蒜", "生抽"],
+          desc: `根据冰箱里的${item}临时生成，适合先把现有食材用起来。`,
+          colors: ["#6f9c68", "#d0b05f"]
+        });
+
+        if (item !== "鸡蛋" && state.fridge.has("鸡蛋")) {
+          generated.push({
+            id: `fridge-${encodeURIComponent(item)}-egg`,
+            name: `${item}炒蛋`,
+            type: "素",
+            time: 12,
+            tags: ["冰箱生成", "家常"],
+            ingredients: [item, "鸡蛋", "葱"],
+            desc: `用${item}和鸡蛋组合，适合快速做一道家常热菜。`,
+            colors: ["#6f9c68", "#f0ca62"]
+          });
+        }
+
+        if (item !== "牛肉" && state.fridge.has("牛肉")) {
+          generated.push({
+            id: `fridge-${encodeURIComponent(item)}-beef`,
+            name: `${item}牛肉`,
+            type: "荤",
+            time: 18,
+            tags: ["冰箱生成", "补蛋白"],
+            ingredients: [item, "牛肉", "蒜"],
+            desc: `用${item}搭配牛肉，适合两个人吃的小炒。`,
+            colors: ["#5b965d", "#9b5146"]
+          });
+        }
+      });
+
+      const uniqueGenerated = generated.filter((dish) => {
+        if (dishNames.has(dish.name)) return false;
+        dishNames.add(dish.name);
+        return true;
+      });
+      return [...baseDishes, ...uniqueGenerated, ...state.customDishes];
+    }
+
     function todayLabel() {
-      const date = new Date();
-      const day = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"][date.getDay()];
-      document.querySelector("#datePill").textContent = `${day}晚餐`;
+      document.querySelector("#datePill").textContent = `${activeDayLabel()}${activeMealLabel()}`;
+    }
+
+    function renderWeekTabs() {
+      weekTabs.innerHTML = weekDays.map((day) => {
+        const dayPlan = normalizeDayPlan(state.plans[day.id]);
+        const meals = Object.values(dayPlan.meals);
+        const submitted = meals.filter((plan) => plan.submission).length;
+        const dirty = meals.some((plan) => plan.dirty);
+        const planned = meals.filter((plan) => plan.selected?.length).length;
+        const status = dirty ? "有修改" : submitted ? `${submitted}/3 已提交` : planned ? `${planned} 餐安排` : "未安排";
+        const active = day.id === state.activeDay;
+        return `
+          <button class="day-tab ${active ? "active" : ""} ${submitted === 3 ? "done" : ""}" type="button" data-day="${day.id}" aria-pressed="${active}">
+            ${day.label}
+            <span>${status}</span>
+          </button>
+        `;
+      }).join("");
+      renderMealTabs();
+      weekHint.textContent = `正在安排${activeDayLabel()}${activeMealLabel()}，可以单独生成、修改和提交。`;
+      menuTitle.textContent = `${activeDayLabel()}${activeMealLabel()}`;
+    }
+
+    function renderMealTabs() {
+      const dayPlan = normalizeDayPlan(state.plans[state.activeDay]);
+      mealTabs.innerHTML = mealTypes.map((meal) => {
+        const plan = dayPlan.meals[meal.id] || emptyMealPlan();
+        const status = plan.dirty ? "有修改" : plan.submission ? "已提交" : plan.selected?.length ? `${plan.selected.length} 道菜` : "未安排";
+        const active = meal.id === state.activeMeal;
+        return `
+          <button class="meal-tab ${active ? "active" : ""} ${plan.submission ? "done" : ""}" type="button" data-meal="${meal.id}" aria-pressed="${active}">
+            ${meal.label}
+            <span>${status}</span>
+          </button>
+        `;
+      }).join("");
     }
 
     function renderDishes() {
       const query = state.query.trim().toLowerCase();
-      const visible = dishes.filter((dish) => {
+      const allVisible = availableDishes().filter((dish) => {
         const text = `${dish.name} ${dish.type} ${dish.tags.join(" ")} ${dish.ingredients.join(" ")}`.toLowerCase();
         return text.includes(query);
       }).sort((a, b) => dishFridgeHits(b).length - dishFridgeHits(a).length || a.time - b.time);
+      const visible = state.showAllDishes || query
+        ? allVisible
+        : allVisible
+            .sort((a, b) => {
+              const selectedScore = Number(state.selected.has(b.id)) - Number(state.selected.has(a.id));
+              return selectedScore || dishFridgeHits(b).length - dishFridgeHits(a).length || a.time - b.time;
+            })
+            .slice(0, 5);
+      dishToggleBtn.textContent = state.showAllDishes ? "收起菜品" : `展开菜品(${allVisible.length})`;
 
       dishGrid.innerHTML = visible.map((dish) => {
         const selected = state.selected.has(dish.id);
@@ -825,19 +1376,23 @@
     }
 
     function renderFridge() {
-      const chipItems = [...new Set([...commonIngredients, ...state.fridge])];
+      const allChipItems = [...new Set([...commonIngredients, ...state.fridge])];
+      const chipItems = state.showAllFridge
+        ? allChipItems
+        : allChipItems.filter((item, index) => state.fridge.has(item) || index < 18);
+      fridgeToggleBtn.textContent = state.showAllFridge ? "收起食材" : `展开食材(${allChipItems.length})`;
       fridgeChips.innerHTML = chipItems.map((item) => `
         <button class="chip ${state.fridge.has(item) ? "active" : ""}" type="button" data-ingredient="${item}" aria-pressed="${state.fridge.has(item)}">
           ${state.fridge.has(item) ? "✓ " : ""}${item}
         </button>
       `).join("");
       fridgeHint.textContent = state.fridge.size
-        ? `当前有 ${state.fridge.size} 种食材。绿色菜品更适合优先做。`
-        : "先添加或勾选家里已有食材，系统会优先用它们配菜。";
+        ? `当前有 ${state.fridge.size} 种食材。${state.showAllFridge ? "正在显示全部食材。" : "已收起未选食材，可展开查看全部。"}`
+        : state.showAllFridge ? "勾选家里已有食材，系统会优先用它们配菜。" : "先添加或勾选家里已有食材；更多食材可展开查看。";
     }
 
     function selectedDishes() {
-      return dishes.filter((dish) => state.selected.has(dish.id));
+      return availableDishes().filter((dish) => state.selected.has(dish.id));
     }
 
     function renderMenu() {
@@ -852,7 +1407,9 @@
       dishCount.textContent = selected.length;
       cookTime.textContent = totalTime;
       balance.textContent = isBalanced ? "不错" : "待补";
-      dishHint.textContent = state.people === 1 ? "建议 1 人选 2 道：一份主菜，加汤或主食。" : "建议 2 人选 3 道：一荤一素，加汤或主食。";
+      dishHint.textContent = state.activeMeal === "breakfast"
+        ? "早餐建议 1-2 道：主食或蛋白，加一份热汤更舒服。"
+        : state.people === 1 ? "建议 1 人选 2 道：一份主菜，加汤或主食。" : "建议 2 人选 3 道：一荤一素，加汤或主食。";
 
       menuList.innerHTML = selected.map((dish) => `
         <li class="menu-item">
@@ -871,12 +1428,14 @@
       shoppingList.innerHTML = Array.from(ingredients.entries()).map(([name, count]) => `
         <li class="shop-item ${state.fridge.has(name) ? "ready" : ""}">
           <strong>${name}</strong>
-          <span>${state.fridge.has(name) ? "冰箱已有" : count > 1 ? "多菜共用" : "买一份"}</span>
+          <span>${name === "待确认食材" ? "自定义菜" : state.fridge.has(name) ? "冰箱已有" : count > 1 ? "多菜共用" : "买一份"}</span>
         </li>
       `).join("");
 
       menuEmpty.hidden = selected.length > 0;
       shoppingEmpty.hidden = selected.length > 0;
+      submitBtn.disabled = selected.length === 0;
+      submitBtn.textContent = state.lastSubmission ? state.dirty ? "重新提交本餐菜单" : "再次提交本餐菜单" : "提交本餐菜单";
 
       if (!selected.length) {
         suggestion.textContent = "小建议：一荤一素最省心，想吃舒服一点再加个汤。";
@@ -895,13 +1454,36 @@
     }
 
     function render() {
+      renderWeekTabs();
+      todayLabel();
+      renderOrderer();
       renderFridge();
       renderDishes();
       renderMenu();
+      renderSubmission();
+    }
+
+    function renderOrderer() {
+      if (document.activeElement !== ordererInput) {
+        ordererInput.value = state.orderer || "";
+      }
+    }
+
+    function renderSubmission() {
+      if (!state.lastSubmission) {
+        successCard.classList.remove("show");
+        return;
+      }
+      const submitCount = state.lastSubmission.submitCount || 1;
+      const suffix = state.dirty ? "当前菜单有修改，重新提交后会更新保存结果。" : `第 ${submitCount} 次提交已保存。`;
+      const ordererText = state.lastSubmission.orderer ? `点菜人：${state.lastSubmission.orderer}。` : "点菜人未填写。";
+      successDetail.textContent = `${state.lastSubmission.time} 已保存${state.lastSubmission.dayLabel || activeDayLabel()}${state.lastSubmission.mealLabel || activeMealLabel()}：${state.lastSubmission.menu.join("、")}。${ordererText}还需购买 ${state.lastSubmission.needBuyCount} 样。${suffix}`;
+      successCard.classList.add("show");
     }
 
     function pickRandom() {
-      const pool = dishes
+      const currentDishes = availableDishes();
+      const pool = currentDishes
         .filter((dish) => {
           const hasFridgeMatch = dishFridgeHits(dish).length > 0;
           if (state.mode === "quick") return dish.time <= 18 || hasFridgeMatch;
@@ -913,7 +1495,7 @@
         }))
         .sort((a, b) => b.score - a.score)
         .map((item) => item.dish);
-      const target = state.people === 1 ? 2 : 3;
+      const target = state.activeMeal === "breakfast" ? 2 : state.people === 1 ? 2 : 3;
       const mustHave = [];
       const meat = pool.find((dish) => dish.type === "荤");
       const veg = pool.find((dish) => dish.type === "素");
@@ -924,12 +1506,14 @@
         .map((dish) => dish.id)
         .filter((id) => !mustHave.includes(id))
         .sort((a, b) => {
-          const dishA = dishes.find((dish) => dish.id === a);
-          const dishB = dishes.find((dish) => dish.id === b);
+          const dishA = currentDishes.find((dish) => dish.id === a);
+          const dishB = currentDishes.find((dish) => dish.id === b);
           return dishFridgeHits(dishB).length - dishFridgeHits(dishA).length || Math.random() - .5;
         });
 
       state.selected = new Set([...mustHave, ...rest].slice(0, target));
+      markChanged();
+      syncActivePlan();
       render();
     }
 
@@ -942,7 +1526,21 @@
       } else {
         state.selected.add(id);
       }
+      markChanged();
+      syncActivePlan();
       render();
+    });
+
+    weekTabs.addEventListener("click", (event) => {
+      const tab = event.target.closest(".day-tab");
+      if (!tab) return;
+      switchDay(tab.dataset.day);
+    });
+
+    mealTabs.addEventListener("click", (event) => {
+      const tab = event.target.closest(".meal-tab");
+      if (!tab) return;
+      switchMeal(tab.dataset.meal);
     });
 
     document.querySelectorAll(".seg").forEach((seg) => {
@@ -953,7 +1551,11 @@
         seg.querySelectorAll("button").forEach((item) => item.classList.remove("active"));
         btn.classList.add("active");
         state[setting] = setting === "people" ? Number(btn.dataset.value) : btn.dataset.value;
+        markChanged();
+        syncActivePlan();
         renderMenu();
+        renderSubmission();
+        renderWeekTabs();
       });
     });
 
@@ -962,7 +1564,59 @@
       renderDishes();
     });
 
+    ordererInput.addEventListener("input", (event) => {
+      state.orderer = event.target.value.trim();
+      markChanged();
+      syncActivePlan();
+      renderSubmission();
+      renderWeekTabs();
+    });
+
     document.querySelector("#randomBtn").addEventListener("click", pickRandom);
+
+    customDishBtn.addEventListener("click", addCustomDish);
+
+    function addCustomDish() {
+      const name = state.query.trim();
+      if (!name) {
+        showToast("先在搜索框输入菜名");
+        return;
+      }
+      const exists = availableDishes().some((dish) => dish.name === name);
+      if (exists) {
+        const dish = availableDishes().find((item) => item.name === name);
+        state.selected.add(dish.id);
+      } else {
+        const dish = {
+          id: `custom-${Date.now()}`,
+          name,
+          type: "自定义",
+          time: 20,
+          tags: ["自定义", "待补食材"],
+          ingredients: ["待确认食材"],
+          desc: "自定义添加的菜品，提交后可先记录下来，食材后续再补充。",
+          colors: ["#6f8f8d", "#d0b05f"]
+        };
+        state.customDishes.push(dish);
+        state.selected.add(dish.id);
+      }
+      state.query = "";
+      document.querySelector("#search").value = "";
+      markChanged();
+      syncActivePlan();
+      render();
+      showToast("已加入本餐菜单");
+    }
+
+    fridgeToggleBtn.addEventListener("click", () => {
+      state.showAllFridge = !state.showAllFridge;
+      renderFridge();
+    });
+
+    dishToggleBtn.addEventListener("click", () => {
+      state.showAllDishes = !state.showAllDishes;
+      renderDishes();
+    });
 
     fridgeChips.addEventListener("click", (event) => {
       const chip = event.target.closest(".chip");
@@ -973,6 +1627,8 @@
       } else {
         state.fridge.add(ingredient);
       }
+      markChanged();
+      syncActivePlan();
       saveFridge();
       render();
     });
@@ -993,6 +1649,8 @@
         return;
       }
       state.fridge.add(value);
+      markChanged();
+      syncActivePlan();
       fridgeInput.value = "";
       saveFridge();
       render();
@@ -1012,6 +1670,8 @@
         return;
       }
       state.fridge.delete(value);
+      markChanged();
+      syncActivePlan();
       fridgeInput.value = "";
       saveFridge();
       render();
@@ -1020,19 +1680,63 @@
 
     document.querySelector("#fridgePresetBtn").addEventListener("click", () => {
       state.fridge = new Set(starterFridge);
+      markChanged();
+      syncActivePlan();
       saveFridge();
       render();
     });
 
     document.querySelector("#fridgeClearBtn").addEventListener("click", () => {
       state.fridge.clear();
+      markChanged();
+      syncActivePlan();
       saveFridge();
       render();
     });
 
     document.querySelector("#clearBtn").addEventListener("click", () => {
       state.selected.clear();
+      markChanged();
+      syncActivePlan();
       render();
+    });
+
+    document.querySelector("#submitBtn").addEventListener("click", () => {
+      const selected = selectedDishes();
+      if (!selected.length) {
+        showToast("先生成或选择菜单");
+        return;
+      }
+      const ingredients = Array.from(new Set(selected.flatMap((dish) => dish.ingredients)));
+      const needBuy = ingredients.filter((item) => !state.fridge.has(item) && item !== "待确认食材");
+      const submitCount = (state.lastSubmission?.submitCount || 0) + 1;
+      const submission = {
+        day: state.activeDay,
+        dayLabel: activeDayLabel(),
+        meal: state.activeMeal,
+        mealLabel: activeMealLabel(),
+        orderer: state.orderer || "",
+        menu: selected.map((dish) => dish.name),
+        people: state.people,
+        needBuy,
+        needBuyCount: needBuy.length,
+        submitCount,
+        fridge: [...state.fridge],
+        createdAt: new Date().toISOString(),
+        time: new Date().toLocaleString("zh-CN", {
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit"
+        })
+      };
+      state.lastSubmission = submission;
+      state.dirty = false;
+      syncActivePlan();
+      renderMenu();
+      renderSubmission();
+      renderWeekTabs();
+      showToast("菜单提交成功");
     });
 
     document.querySelector("#copyBtn").addEventListener("click", async () => {
@@ -1042,9 +1746,11 @@
         return;
       }
       const ingredients = Array.from(new Set(selected.flatMap((dish) => dish.ingredients)));
-      const needBuy = ingredients.filter((item) => !state.fridge.has(item));
+      const needBuy = ingredients.filter((item) => !state.fridge.has(item) && item !== "待确认食材");
+      const hasCustomDish = ingredients.includes("待确认食材");
       const ready = ingredients.filter((item) => state.fridge.has(item));
-      const text = `今日菜单：${selected.map((dish) => dish.name).join("、")}\n还需购买：${needBuy.length ? needBuy.join("、") : "不用补买"}\n冰箱已有：${ready.length ? ready.join("、") : "暂无"}`;
+      const customLine = hasCustomDish ? "\n自定义菜：食材待手动确认" : "";
+      const text = `${activeDayLabel()}${activeMealLabel()}菜单：${selected.map((dish) => dish.name).join("、")}\n点菜人：${state.orderer || "未填写"}\n还需购买：${needBuy.length ? needBuy.join("、") : "不用补买"}\n冰箱已有：${ready.length ? ready.join("、") : "暂无"}${customLine}`;
       try {
         await navigator.clipboard.writeText(text);
         showToast("已复制采购清单");
